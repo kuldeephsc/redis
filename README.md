@@ -27,6 +27,16 @@ curl -i http://localhost:8000/products/1
 
 Look for `x-cache: miss` on the first response and `x-cache: hit` on the second. You can also open `http://localhost:8000/docs` and execute `GET /products/{product_id}` twice with `product_id` set to `1`.
 
+### Screenshots
+
+First request: cache miss.
+
+![Swagger response showing x-cache miss](docs/images/cache-miss.png)
+
+Second request: cache hit.
+
+![Swagger response showing x-cache hit](docs/images/cache-hit.png)
+
 When finished, stop and remove the Stage 1 containers:
 
 ```bash
