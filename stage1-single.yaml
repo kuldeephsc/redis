@@ -1,0 +1,16 @@
+# Stage 1: one app, one Redis.
+name: redis-as-cache
+services:
+  app:
+    build: ./app
+    ports: ["8000:8000"]
+    environment:
+      REDIS_MODE: single
+      REDIS_PRIMARY: redis-1:6379
+    depends_on: [redis-1]
+
+  redis-1:
+    image: redis:7.4-alpine
+    # It is a cache: cap memory, evict least-recently-used keys, keep nothing on disk.
+    # No password, so the Redis port is deliberately not published outside this network.
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no

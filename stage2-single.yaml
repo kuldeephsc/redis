@@ -1,0 +1,22 @@
+# Stage 2: one primary takes writes, two replicas copy it and serve reads.
+name: redis-as-cache
+services:
+  app:
+    build: ./app
+    ports: ["8000:8000"]
+    environment:
+      REDIS_MODE: replica
+      REDIS_PRIMARY: redis-1:6379
+      REDIS_REPLICAS: redis-2:6379,redis-3:6379
+    depends_on: [redis-1, redis-2, redis-3]
+
+  redis-1:
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+
+  redis-2: &replica
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof redis-1 6379
+    depends_on: [redis-1]
+
+  redis-3: *replica

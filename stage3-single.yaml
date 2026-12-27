@@ -1,0 +1,51 @@
+# Stage 3: stage 2 plus three Sentinels that promote a replica when the primary dies.
+# Fixed IPs, because a stopped container's name no longer resolves in Docker DNS
+# and Sentinel has to keep track of dead nodes.
+name: redis-as-cache
+services:
+  app:
+    build: ./app
+    ports: ["8000:8000"]
+    environment:
+      REDIS_MODE: sentinel
+      SENTINELS: 172.28.5.21:26379,172.28.5.22:26379,172.28.5.23:26379
+      SENTINEL_PRIMARY_NAME: mycache
+    depends_on: [sentinel-1, sentinel-2, sentinel-3]
+    networks: { cache: {} }
+
+  redis-1:
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+    networks: { cache: { ipv4_address: 172.28.5.11 } }
+
+  redis-2: &replica
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof 172.28.5.11 6379
+    depends_on: [redis-1]
+    networks: { cache: { ipv4_address: 172.28.5.12 } }
+
+  redis-3:
+    <<: *replica
+    networks: { cache: { ipv4_address: 172.28.5.13 } }
+
+  sentinel-1: &sentinel
+    image: redis:7.4-alpine
+    # Sentinel rewrites its own config file, so each one works on a private copy.
+    command: sh -c "cp /sentinel.conf /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"
+    volumes: ["./sentinel.conf:/sentinel.conf:ro"]
+    depends_on: [redis-1, redis-2, redis-3]
+    networks: { cache: { ipv4_address: 172.28.5.21 } }
+
+  sentinel-2:
+    <<: *sentinel
+    networks: { cache: { ipv4_address: 172.28.5.22 } }
+
+  sentinel-3:
+    <<: *sentinel
+    networks: { cache: { ipv4_address: 172.28.5.23 } }
+
+networks:
+  cache:
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
