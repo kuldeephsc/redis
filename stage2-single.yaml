@@ -14,9 +14,12 @@ services:
     image: redis:7.4-alpine
     command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no
 
-  redis-2: &replica
+  redis-2:
     image: redis:7.4-alpine
     command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof redis-1 6379
     depends_on: [redis-1]
 
-  redis-3: *replica
+  redis-3:
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof redis-1 6379
+    depends_on: [redis-1]

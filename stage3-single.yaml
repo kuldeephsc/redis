@@ -18,17 +18,19 @@ services:
     command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no
     networks: { cache: { ipv4_address: 172.28.5.11 } }
 
-  redis-2: &replica
+  redis-2:
     image: redis:7.4-alpine
     command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof 172.28.5.11 6379
     depends_on: [redis-1]
     networks: { cache: { ipv4_address: 172.28.5.12 } }
 
   redis-3:
-    <<: *replica
+    image: redis:7.4-alpine
+    command: redis-server --protected-mode no --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no --replicaof 172.28.5.11 6379
+    depends_on: [redis-1]
     networks: { cache: { ipv4_address: 172.28.5.13 } }
 
-  sentinel-1: &sentinel
+  sentinel-1:
     image: redis:7.4-alpine
     # Sentinel rewrites its own config file, so each one works on a private copy.
     command: sh -c "cp /sentinel.conf /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"
@@ -37,15 +39,23 @@ services:
     networks: { cache: { ipv4_address: 172.28.5.21 } }
 
   sentinel-2:
-    <<: *sentinel
+    image: redis:7.4-alpine
+    # Sentinel rewrites its own config file, so each one works on a private copy.
+    command: sh -c "cp /sentinel.conf /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"
+    volumes: ["./sentinel.conf:/sentinel.conf:ro"]
+    depends_on: [redis-1, redis-2, redis-3]
     networks: { cache: { ipv4_address: 172.28.5.22 } }
 
   sentinel-3:
-    <<: *sentinel
+    image: redis:7.4-alpine
+    # Sentinel rewrites its own config file, so each one works on a private copy.
+    command: sh -c "cp /sentinel.conf /tmp/sentinel.conf && exec redis-sentinel /tmp/sentinel.conf"
+    volumes: ["./sentinel.conf:/sentinel.conf:ro"]
+    depends_on: [redis-1, redis-2, redis-3]
     networks: { cache: { ipv4_address: 172.28.5.23 } }
 
 networks:
   cache:
-    ipam:
+    ipam: #ip address management
       config:
         - subnet: 172.28.5.0/24
